@@ -1,0 +1,17 @@
+{
+  "id": "channel-twinkle-singalong",
+  "title": "Twinkle Twinkle Little Star – Sing-Along with Words on Screen – Sleepy and Dance Versions",
+  "thumbnailText": "Twinkle Twinkle | Sing Along",
+  "hook": "Twinkle, Twinkle, Little Star sung twice with the words on screen: first slow under the sleepy moon, then a bouncy dance version with the fruit friends. Sing it together; the music box plays the tune first so little ones can hear it before the words.",
+  "tags": ["twinkle twinkle little star", "nursery rhymes", "sing along", "songs for toddlers", "baby songs", "lullaby", "kids songs with lyrics", "babyloop"],
+  "seed": 7101,
+  "voice": "kristin",
+  "thumbnailHeroes": ["critter:owl", "critter:sheep", "fruit:strawberry"],
+  "diff": "Channel pilot: the first fully SUNG nursery rhyme (sing.py), with on-screen sing-along words, in two tempos and two scene families.",
+  "segments": [
+    { "type": "title", "text": "Twinkle, Twinkle", "caption": "sing along", "seconds": 4, "props": ["⭐", "🌙", "🦉"], "music": "lullaby", "melody": "twinkle", "bpm": 80 },
+    { "type": "song", "song": "twinkle", "label": "Twinkle, Twinkle (sleepy version)", "scene": "sleepy-stars", "bpm": 84, "music": "lullaby", "seed": 7102, "lyrics": true },
+    { "type": "song", "song": "twinkle", "label": "Twinkle, Twinkle (dance version)", "scene": "dancing-fruits", "bpm": 112, "music": "dance", "seed": 7103, "lyrics": true, "instrumental": false, "options": { "count": 6 } },
+    { "type": "title", "text": "More at baby-loop.netlify.app/shop", "caption": "Made just for your little one", "seconds": 6, "props": ["⭐", "🍓", "🦉"], "music": "lullaby", "melody": "generated", "bpm": 80 }
+  ]
+}
