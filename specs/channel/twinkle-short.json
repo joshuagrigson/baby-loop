@@ -34,6 +34,11 @@
       "instrumental": false,
       "options": {
         "count": 6
+      },
+      "bedUnderVoice": 0.35,
+      "accompaniment": {
+        "melodyGain": 0.2,
+        "percGain": 0.4
       }
     },
     {

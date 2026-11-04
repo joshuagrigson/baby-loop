@@ -54,10 +54,29 @@ def parse_notes(s):
 def is_vowel(p):
     return any(ch in VOWELS for ch in p)
 
+# The kristin voice's phonemizer is espeak 'en' (British): "are" = ɑː, "star" = stɑː,
+# no r. Sung for American kids that reads as "ere". These put the r back (ɹ is a
+# trained phoneme for this voice; it appears before vowels in British English too).
+AMERICAN = {
+    'are': ['ˈ', 'ɑ', 'ː', 'ɹ'],
+    # 'kle'/'tle' sung 'kuhl'/'tuhl': a held schwa before dark l is heard as 'oo' ("twinkew")
+    'twinkle': ['t', 'w', 'ˈ', 'ɪ', 'ŋ', 'k', 'ʌ', 'l'],
+    'little': ['l', 'ˈ', 'ɪ', 't', 'ʌ', 'l'],
+    'star': ['s', 't', 'ˈ', 'ɑ', 'ː', 'ɹ'],
+    'wonder': ['w', 'ˈ', 'ʌ', 'n', 'd', 'ə', 'ɹ'],
+    'what': ['w', 'ˈ', 'ʌ', 't'],
+    'world': ['w', 'ˈ', 'ɜ', 'ː', 'ɹ', 'l', 'd'],
+}
+
 def syllabify(voice, text):
     """Return list of syllables, each a list of phoneme symbols (stress marks kept with the vowel)."""
-    sentences = voice.phonemize(text)
-    phs = [p for s in sentences for p in s]
+    # word by word so AMERICAN overrides can replace espeak's British (non-rhotic) forms
+    phs = []
+    for wd in text.split():
+        key = re.sub(r"[^a-z']", '', wd.lower())
+        if key in AMERICAN: phs += list(AMERICAN[key])
+        else: phs += [p for s in voice.phonemize(wd) for p in s]
+        phs.append(' ')
     # tokens: words split by ' '
     words, cur = [], []
     for p in phs:
@@ -190,8 +209,42 @@ def split_word(f0, sp, n, codas=None):
     b = [0] + cuts + [nf]
     return [(b[i], b[i + 1]) for i in range(n)]
 
-def sing_syllable(x, sr, notes, beat_s, prev_midi, transpose, frame_ms=5.0, frames=None):
-    """Return audio for one syllable stretched across its notes."""
+VOICED_C = set('lwjɹmnŋvðzʒbdgɡɾ')
+
+def hold_window(syl, sp, v0, v1):
+    """Where to HOLD the note: the steadiest stretch of the vowel's first target.
+
+    A singer holds the vowel and saves the ending for the end of the note: "twin-kuh...l",
+    "ah...ee" for "I", "ah...r" for "are". Stretching the whole voiced region instead drags
+    voiced endings (l, r, n, the ee of a diphthong) across the note: "twinkew", "how ah wonder".
+    The voiced region is onset sonorants + vowel + coda sonorants; phoneme counts give a
+    rough map of where the vowel sits (vowel symbols weigh 2, consonants 1), then the
+    window with the least spectral change inside the vowel's first half wins.
+    Returns (a, b) frame indices or None."""
+    vpos = [i for i, p in enumerate(syl) if is_vowel(p)]
+    if not vpos: return None
+    on = [p for p in syl[:vpos[0]] if p in VOICED_C]
+    co = [p for p in syl[vpos[-1] + 1:] if p in VOICED_C]
+    nv = len(vpos)
+    w_on, w_v, w_co = len(on), 2 * nv, len(co)
+    tot = w_on + w_v + w_co
+    span = v1 - v0 + 1
+    va = v0 + int(span * w_on / tot)
+    vb = v0 + int(span * (w_on + w_v) / tot)
+    # first target only: a diphthong (aɪ, aʊ, eɪ…) holds its first vowel, the glide plays at the end
+    first_end = va + max(3, int((vb - va) * (0.6 if nv > 1 else 1.0)))
+    W = max(3, min(8, (first_end - va) // 2))
+    lo_s, hi_s = va + 1, max(va + 1, first_end - W)
+    if hi_s - lo_s < 0 or first_end - va < 4: return None
+    L = np.log(sp[:, ::8] + 1e-12)
+    flux = np.r_[np.linalg.norm(np.diff(L, axis=0), axis=1), 0.0]
+    best = min(range(lo_s, hi_s + 1), key=lambda s: flux[s:s + W].mean())
+    return best, best + W
+
+def sing_syllable(x, sr, notes, beat_s, prev_midi, transpose, frame_ms=5.0, frames=None, syl=None, hold=False):
+    """Return audio for one syllable stretched across its notes.
+    hold=True: stretch only a steady window of the vowel (see hold_window); everything
+    else, including voiced endings and diphthong glides, keeps its natural length."""
     if frames is None:
         f0, sp, ap = analyse(x, sr, frame_ms)
     else:
@@ -201,7 +254,12 @@ def sing_syllable(x, sr, notes, beat_s, prev_midi, transpose, frame_ms=5.0, fram
     vi = np.where(voiced)[0]
     total_s = sum(d for _, d in notes) * beat_s
     total_f = max(4, int(round(total_s * 1000 / frame_ms)))
-    if len(vi) < 3:
+    win = hold_window(syl, sp, vi[0], vi[-1]) if (hold and syl and len(vi) >= 3) else None
+    if win and total_f > nf - (win[1] - win[0]) + 4:
+        a, b = win
+        core_len = total_f - (nf - (b - a))
+        src_idx = np.concatenate([np.arange(0, a), np.linspace(a, b - 1, core_len), np.arange(b, nf)])
+    elif len(vi) < 3:
         # unvoiced syllable (rare): just pad
         src_idx = np.minimum(np.arange(total_f), nf - 1)
     else:
@@ -273,6 +331,7 @@ def main():
         pairs = align(sylls, notes)
         seg_ls = float(seg.get('lengthScale', ls))
         word_mode = seg.get('mode', 'word') == 'word'
+        seg_hold = bool(seg.get('hold', spec.get('hold', False)))
         # word-level synthesis keeps consonants and joins natural; fall back to per-syllable if the split fails
         frames_for = {}
         for wi in sorted(set(word_of)):
@@ -290,10 +349,10 @@ def main():
                     frames_for[k] = (f0[a0:b0].copy(), sp[a0:b0].copy(), ap[a0:b0].copy())
         for si, (syl, ns) in enumerate(pairs):
             if si in frames_for:
-                y, lead_s = sing_syllable(None, sr, ns, beat_s, prev_midi, transpose, frames=frames_for[si])
+                y, lead_s = sing_syllable(None, sr, ns, beat_s, prev_midi, transpose, frames=frames_for[si], syl=syl, hold=seg_hold)
             else:
                 x = synth_syllable(voice, syl, sr, seg_ls)
-                y, lead_s = sing_syllable(x, sr, ns, beat_s, prev_midi, transpose)
+                y, lead_s = sing_syllable(x, sr, ns, beat_s, prev_midi, transpose, syl=syl, hold=seg_hold)
             dur = sum(d for _, d in ns) * beat_s
             placed.append({'seg': seg_i, 'audio': y, 'start': max(0.0, cursor - lead_s), 'beat': cursor, 'text': ''.join(p for p in syl if p not in 'ˈˌ'), 'midi': ns[0][0], 'dur': dur})
             prev_midi = ns[-1][0]
