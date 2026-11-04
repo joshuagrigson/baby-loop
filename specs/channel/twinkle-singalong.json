@@ -1,17 +1,18 @@
 {
   "id": "channel-twinkle-singalong",
-  "title": "Twinkle Twinkle Little Star – Sing-Along with Words on Screen – Sleepy and Dance Versions",
+  "title": "Twinkle Twinkle Little Star – Music Box Sing-Along with Words – Sleepy and Dance Versions",
   "thumbnailText": "Twinkle Twinkle | Sing Along",
-  "hook": "Twinkle, Twinkle, Little Star sung twice with the words on screen: first slow under the sleepy moon, then a bouncy dance version with the fruit friends. Sing it together; the music box plays the tune first so little ones can hear it before the words.",
+  "hook": "Twinkle, Twinkle, Little Star on the music box with the words lighting up as each note plays, so you can sing it together: twice slow under the sleepy moon, then twice as a bouncy dance with the fruit friends.",
   "tags": [
     "twinkle twinkle little star",
     "nursery rhymes",
     "sing along",
     "songs for toddlers",
     "baby songs",
-    "lullaby",
     "kids songs with lyrics",
-    "babyloop"
+    "babyloop",
+    "karaoke for kids",
+    "music box"
   ],
   "seed": 7101,
   "voice": "kristin",
@@ -20,41 +21,32 @@
     "critter:sheep",
     "fruit:strawberry"
   ],
-  "diff": "Channel pilot: the first fully SUNG nursery rhyme (sing.py), with on-screen sing-along words, in two tempos and two scene families.",
+  "diff": "Channel sing-along format (2026-11-04): no synthetic singer; music box plays the PD tune and the words light up word by word on the notes.",
   "segments": [
     {
       "type": "song",
       "song": "twinkle",
-      "label": "Twinkle, Twinkle (sleepy version)",
+      "label": "Twinkle, Twinkle (sleepy sing-along)",
       "scene": "sleepy-stars",
       "bpm": 92,
       "music": "lullaby",
       "seed": 7102,
-      "lyrics": true,
-      "bedUnderVoice": 0.35,
-      "accompaniment": {
-        "melodyGain": 0.2,
-        "percGain": 0.4
-      }
+      "vocal": false,
+      "passes": 2
     },
     {
       "type": "song",
       "song": "twinkle",
-      "label": "Twinkle, Twinkle (dance version)",
+      "label": "Twinkle, Twinkle (dance sing-along)",
       "scene": "dancing-fruits",
       "bpm": 112,
       "music": "dance",
       "seed": 7103,
-      "lyrics": true,
-      "instrumental": false,
       "options": {
         "count": 6
       },
-      "bedUnderVoice": 0.35,
-      "accompaniment": {
-        "melodyGain": 0.2,
-        "percGain": 0.4
-      }
+      "vocal": false,
+      "passes": 2
     },
     {
       "type": "title",
