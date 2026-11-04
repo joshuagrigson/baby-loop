@@ -12,3 +12,4 @@ site/index.html
 site/samples/*.mp4
 .netlify/
 lib/scenes/_prof_*.mjs
+__pycache__/
