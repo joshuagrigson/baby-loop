@@ -225,7 +225,7 @@ class Stage:
     def stroke(s, F, col, pts, p, w, a=1., fill=0.):
         """waxy crayon line: the first p of pts (n,2 screen heights from the middle), w thick; fill = how much of the inside is scribbled in"""
         if a < .01 or p <= 0 or len(pts) < 2: return
-        if not hasattr(s, 'grain'): g = np.random.default_rng(3).random((s.H, s.W)).astype(np.float32); g = cv2.GaussianBlur(g, (0, 0), 1.1*s.k+.2); g = (g-g.mean())/g.std(); s.grain = np.clip(218+46*g, 70, 255).astype(np.uint8); yy, xx = np.mgrid[0:s.H, 0:s.W].astype(np.float32); s.hatch = np.clip(200+75*np.sin((xx*.8+yy*.6+9*s.k*np.sin(yy/(60*s.k)))/(6.2*s.k)), 60, 255).astype(np.uint8); s.diag = (xx*.8+yy*.6)
+        if not hasattr(s, 'grain'): g = np.random.default_rng(3).random((s.H, s.W)).astype(np.float32); g = cv2.GaussianBlur(g, (0, 0), 1.1*s.k+.2); g = (g-g.mean())/g.std(); s.grain = np.clip(230+32*g, 110, 255).astype(np.uint8); yy, xx = np.mgrid[0:s.H, 0:s.W].astype(np.float32); s.hatch = np.clip(200+75*np.sin((xx*.8+yy*.6+9*s.k*np.sin(yy/(60*s.k)))/(6.2*s.k)), 60, 255).astype(np.uint8); s.diag = (xx*.8+yy*.6)
         P = np.stack([s.W/2+pts[:, 0]*s.U, s.H/2-pts[:, 1]*s.U], 1); m = p*(len(P)-1); k = int(m); Q = P[:k+1]
         if k < len(P)-1: Q = np.vstack([Q, P[k]+(P[k+1]-P[k])*(m-k)])
         pad = w*s.U+3; lo = np.maximum(0, np.floor(P.min(0)-pad)).astype(int); hi = np.minimum((s.W, s.H), np.ceil(P.max(0)+pad)).astype(int)
