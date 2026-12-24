@@ -1,1 +1,1 @@
-{"script":"food.py","name":"food-v1","chars":["taco","burger","chip","apple","hotdog","corndog","steak","potato"],"moves":["sway","spin","clap","boogie","float"],"stills":["boxfull","boxbot","boxtop"]}
+{"script":"crayon.py","name":"crayon-v1","chars":["red","orange","yellow","green","blue","purple","pink","teal"],"moves":["sway","spin","clap","boogie","draw","float"],"stills":["boxfull","boxbot","boxtop"]}
