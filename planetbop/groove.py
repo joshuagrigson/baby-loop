@@ -78,15 +78,28 @@ def c(fn, *a):
     return CACHE[k]
 
 def render(plan):
-    n = int(sum(b*240/SONGS[s]['bpm'] for s, b, _ in plan)*SR)+SR*4
+    import parts; bpm = lambda s: SONGS[s.split('/')[0]]['bpm']
+    n = int(sum(b*240/bpm(s) for s, b, _ in plan)*SR)+SR*4
     dry = np.zeros((2, n)); wet = np.zeros((2, n)); duck = np.ones(n)
+    gaps = []; u = 0.
+    for s, b, l in plan:
+        if 'switch' in l: gaps.append((u, 60/bpm(s), 'pad' in l and '/' in s and parts.FEEL[parts.PARTS[s]['feel']].get('soft')))
+        u += b*240/bpm(s)
     def put(x, t, g=1., pan=0., send=.0, bus=None):
+        if bus is None and any(T_-q*1.02 <= t < T_-.045 for T_, q, _ in gaps): return       # one beat of silence before each switch-up
         i = int((t+rng.normal()*.0022)*SR) if t > .01 else int(t*SR); i = max(0, i); x = x[:n-i]; l, r = np.cos((pan+1)*np.pi/4)*g, np.sin((pan+1)*np.pi/4)*g
         dry[0, i:i+x.size] += x*l; dry[1, i:i+x.size] += x*r
         if send: wet[0, i:i+x.size] += x*l*send; wet[1, i:i+x.size] += x*r*send
     t0 = 0.
     for style, bars, lay in plan:
         fx = [q for q in lay if q.startswith('fx:')]; lay = [q for q in lay if not q.startswith('fx:')]
+        if '/' in style:
+            def kd(t): i = int(t*SR); m = min(n-i, int(.2*SR)); duck[i:i+m] = np.minimum(duck[i:i+m], .62+.38*np.linspace(0, 1, m)**1.2)
+            spb = 60/bpm(style); parts.play(parts.PARTS[style], bars, set(lay), put, t0, spb, kd)
+            for q in fx:
+                nm, wh = q[3:].split('@')
+                for w in wh.split(','): b_, bt = w.split('.', 1); put(FX[nm](), t0+(int(b_)*4+float(bt))*spb, FXG.get(nm, .5), .0, .25, 'fx')
+            t0 += bars*4*spb; continue
         S = SONGS[style]; spb = 60/S['bpm']; s16 = spb/4; L = set(lay); chn = S['ch']
         def at(bar, st): return t0+bar*4*spb+st*s16+(S['swing']*s16 if st % 2 else 0)
         for b in range(bars):
@@ -123,7 +136,7 @@ def render(plan):
             if last and 'fill' in L:
                 for i_, st in enumerate((8, 10, 12, 13, 14, 15)): put(c(conga, 48+i_*2), at(b, st), .5, -.4+.16*i_, .2)
             for nm in ('hook', 'hook8'):
-                if nm in L:
+                if nm in L or (nm == 'hook' and bars >= 8 and 'hook' not in L and b >= 2):
                     for st, m, ln in S['hook']:
                         if st//16 == b % 4:
                             ld = V[S['lead']]; x = ld(m, round(ln*s16, 3)); vel = .9+.2*rng.random()
@@ -131,7 +144,7 @@ def render(plan):
                             if nm == 'hook8': put(kalimba(m+12), at(b, st % 16), .22, .35, .4)
         for q in fx:           # one-shot sounds: 'fx:pop@bar.beat,bar.beat'
             nm, wh = q[3:].split('@')
-            for w in wh.split(','): b_, bt = w.split('.', 1); put(FX[nm](), t0+(int(b_)*4+float(bt))*spb, FXG.get(nm, .5), .0, .25)
+            for w in wh.split(','): b_, bt = w.split('.', 1); put(FX[nm](), t0+(int(b_)*4+float(bt))*spb, FXG.get(nm, .5), .0, .25, 'fx')
         if 'tom' in L:
             for b in range(bars):
                 for st in (0, 8): put(c(tom), at(b, st), .75, 0, .12)
@@ -139,6 +152,9 @@ def render(plan):
             for b in range(bars):
                 for st, m in ((0, 69), (2, 64), (3, 69), (6, 69), (7, 64), (8, 69), (10, 64), (11, 64), (13, 69), (14, 64)): put(c(conga, m), at(b, st), .24, .4, .15)
         t0 += bars*4*spb
+    for T_, q, soft in gaps:      # stop, clap-clap, hit
+        if soft: put(twinkle(), T_-q, .30, 0, .4, 'sw'); continue
+        put(clap(), T_-q-.036, .62, 0, .3, 'sw'); put(clap(), T_-q/2-.036, .5, 0, .3, 'sw'); put(parts.rise(), T_-.6, .7, 0, .2, 'sw'); put(parts.crash(), T_, .8, .1, .2, 'sw'); put(parts.boom(), T_, .5, 0, 0, 'sw')
     # room: decaying noise, darkened
     k = int(1.5*SR); ir = rng.normal(size=(2, k))*np.exp(-np.arange(k)/SR*4.2); ir = np.stack([filt(filt(x, 5200), 250, 'high') for x in ir]); ir /= np.sqrt((ir**2).sum(1, keepdims=True))
     wet = np.stack([fftconvolve(wet[i], ir[i])[:n] for i in (0, 1)])
