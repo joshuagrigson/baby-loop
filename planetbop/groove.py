@@ -36,7 +36,10 @@ def crack(): t = T(.16); return filt(rng.normal(size=t.size), [1400, 5000], 'ban
 def pop(): t = T(.16); ph = 2*np.pi*np.cumsum(320+900*np.minimum(1, t/.07))/SR; return np.sin(ph)*np.exp(-t*24)*np.minimum(1, t/.004)*.7
 def knock(): t = T(.09); return (np.sin(2*np.pi*760*t)+.5*np.sin(2*np.pi*1240*t))*np.exp(-t*55)*.5
 def twinkle(): x = np.zeros(int(.9*SR)); [x.__setitem__(slice(int(i*.07*SR), int(i*.07*SR)+int(.5*SR)), x[int(i*.07*SR):int(i*.07*SR)+int(.5*SR)]+kalimba(m, .5)*.5) for i, m in enumerate((84, 88, 91, 96))]; return x
-FX = dict(roar=roar, crack=crack, pop=pop, knock=knock, twinkle=twinkle); FXG = dict(roar=.55, crack=.40, pop=.45, knock=.35, twinkle=.35)
+def plop(): t = T(.24); ph = 2*np.pi*np.cumsum(620*np.exp(-t*13)+130)/SR; return (np.sin(ph)*np.exp(-t*15)+filt(rng.normal(size=t.size), 900)*np.exp(-t*60)*.3)*np.minimum(1, t/.003)*.9
+def whoosh(): t = T(.85); n = rng.normal(size=t.size); w = np.clip(np.sin(np.pi*t/.85), 0, 1)**2; return (filt(n, [500, 1400], 'band')*(1-w)+filt(n, [1100, 3000], 'band')*w)*w*.6
+def pluck(m, d=1.): t = T(d); f = hz(m); return sum(np.sin(2*np.pi*f*k*(1+.0004*k*k)*t)*np.exp(-t*(3.2+2.1*k))*np.sin(np.pi*k*.22)/k for k in range(1, 12))*np.minimum(1, t/.002)*np.minimum(1, (d-t)/.05)*.75
+FX = dict(plop=plop, whoosh=whoosh, roar=roar, crack=crack, pop=pop, knock=knock, twinkle=twinkle); FXG = dict(plop=.6, whoosh=.32, roar=.55, crack=.40, pop=.45, knock=.35, twinkle=.35)
 # --- songs: chords (root, quality), bassline pattern in 16ths, hooks as (step16, scale midi, length16)
 Q = {'maj7': (0, 4, 7, 11), 'm7': (0, 3, 7, 10), '7': (0, 4, 7, 10), 'add9': (0, 4, 7, 14), '6': (0, 4, 7, 9)}
 SONGS = {
@@ -57,8 +60,17 @@ SONGS = {
      hook=[(0, 79, 3), (3, 79, 1), (4, 76, 2), (6, 79, 2), (8, 84, 6), (16, 81, 3), (19, 81, 1), (20, 79, 2), (22, 76, 2), (24, 72, 6), (32, 77, 3), (35, 77, 1), (36, 81, 2), (38, 84, 2), (40, 81, 6), (48, 79, 2), (50, 77, 2), (52, 74, 2), (54, 71, 2), (56, 74, 6)], lead='whistle'),
  'dream': dict(bpm=96, swing=.0, ch=[('Eb', 'maj7'), ('Bb', 'add9'), ('C', 'm7'), ('Ab', 'maj7')], bass=[(0, 0, 14)],
      hook=[(0, 79, 6), (8, 82, 6), (16, 77, 12), (32, 75, 6), (40, 79, 6), (48, 72, 6), (56, 75, 7)], lead='kalimba'),
+ # Sushi Roll
+ 'belt':  dict(bpm=100, swing=.12, ch=[('G', '6'), ('E', 'm7'), ('A', 'm7'), ('D', '7')], bass=[(0, 0, 2), (4, 7, 1), (6, 12, 2), (8, 0, 2), (12, 7, 1), (14, 10, 1), (15, 12, 1)],
+     hook=[(0, 74, 1), (2, 76, 1), (4, 79, 3), (8, 76, 1), (10, 79, 1), (12, 83, 3), (16, 81, 2), (19, 79, 1), (20, 76, 2), (24, 74, 6), (32, 76, 1), (34, 79, 1), (36, 81, 3), (40, 79, 1), (42, 81, 1), (44, 84, 3), (48, 83, 2), (51, 81, 1), (52, 78, 2), (56, 74, 2), (58, 76, 2), (60, 78, 3)], lead='pluck'),
+ 'tumble':dict(bpm=100, swing=.0, ch=[('C', '6'), ('F', 'maj7'), ('A', 'm7'), ('G', '7')], bass=[(0, 0, 1), (2, 0, 1), (3, 12, 1), (6, 7, 2), (8, 0, 1), (10, 0, 1), (11, 12, 1), (14, 10, 2)],
+     hook=[(0, 72, 1), (1, 74, 1), (2, 76, 2), (6, 79, 2), (8, 84, 4), (14, 81, 2), (16, 81, 1), (17, 79, 1), (18, 77, 2), (22, 81, 2), (24, 72, 6), (32, 76, 1), (33, 79, 1), (34, 81, 2), (38, 84, 2), (40, 88, 4), (46, 86, 2), (48, 86, 2), (51, 83, 2), (54, 79, 2), (56, 74, 6)], lead='marimba'),
+ 'picnic':dict(bpm=100, swing=.16, ch=[('D', 'add9'), ('B', 'm7'), ('G', 'maj7'), ('A', '7')], bass=[(0, 0, 3), (4, 7, 2), (8, 0, 3), (12, 7, 2), (14, 12, 1)],
+     hook=[(0, 81, 3), (4, 78, 2), (6, 81, 2), (8, 83, 3), (12, 81, 3), (16, 78, 3), (20, 76, 2), (22, 78, 2), (24, 74, 6), (32, 74, 2), (34, 78, 2), (36, 83, 3), (40, 81, 2), (42, 78, 2), (44, 74, 3), (48, 76, 2), (50, 78, 2), (52, 81, 2), (54, 85, 2), (56, 81, 6)], lead='whistle'),
+ 'moon':  dict(bpm=100, swing=.0, ch=[('Db', 'maj7'), ('Ab', 'add9'), ('Bb', 'm7'), ('Gb', 'maj7')], bass=[(0, 0, 14)],
+     hook=[(0, 77, 6), (8, 80, 8), (18, 75, 12), (32, 73, 6), (40, 77, 6), (48, 70, 6), (56, 73, 7)], lead='pluck'),
 }
-V = dict(marimba=lambda m, d: marimba(m), kalimba=lambda m, d: kalimba(m), whistle=whistle, brass=brass)
+V = dict(marimba=lambda m, d: marimba(m), kalimba=lambda m, d: kalimba(m), pluck=lambda m, d: pluck(m), whistle=whistle, brass=brass)
 CACHE = {}
 def c(fn, *a):
     k = (fn.__name__,)+a
@@ -104,7 +116,7 @@ def render(plan):
                 for j, x in enumerate(Q[q]): put(c(pad, 48+root+x, round(4*spb+.6, 3)), at(b, 0), .9, -.6+.4*j, .4)
             if 'arp' in L:
                 vo = [root+x for x in Q[q]]
-                for k in range(0, 16, 2 if style != 'sleepy' else 4): put(c(kalimba, 72+(vo[(k//2) % 4]) % 12+(12 if k % 8 == 6 else 0)), at(b, k), .20, .45*(-1)**(k//2), .5)
+                for k in range(0, 16, 2 if style not in ('sleepy', 'moon') else 4): put(c(kalimba, 72+(vo[(k//2) % 4]) % 12+(12 if k % 8 == 6 else 0)), at(b, k), .20, .45*(-1)**(k//2), .5)
             if 'stab' in L and b % 2 == 1:
                 for st in (10, 13):
                     for x in Q[q][:3]: put(c(brass, 60+(root+x) % 12, round(1.6*s16, 3)), at(b, st), .55, .2, .25)

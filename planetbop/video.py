@@ -201,6 +201,13 @@ class Stage:
         """soft light on the floor under the feet, tinted like the character"""
         px, py, w = i['pool']; g = (s.gl[..., None]*np.array(GLOW[i['c']])*.42*i['a']).astype(np.uint8); g = np.dstack([g, np.zeros(g.shape[:2], np.uint8)]); a = 2*w*s.U/160
         s.blit(F, g, np.array([[a, 0, s.W/2+px*s.U-80*a], [0, a*.24, s.H/2-py*s.U-80*a*.24]], float), 160, 160)
+    def belt(s, F, y, h, off, a=1.):
+        """conveyor belt: slats slide by `off` (screen heights); y = centre line, h = height"""
+        U = s.U; Y0 = s.H/2-(y+h/2)*U; Y1 = s.H/2-(y-h/2)*U; f = lambda c: tuple(int(q*a) for q in c); q = lambda X, Y: (int(round(X*16)), int(round(Y*16)))
+        if a < .02: return
+        cv2.rectangle(F, q(0, Y0), q(s.W, Y1), f((38, 30, 66)), -1, cv2.LINE_AA, 4); sp = .30*U; x = (off*U) % sp-sp; sl = .10*U
+        while x < s.W+sp: cv2.fillPoly(F, [np.array([q(x+sl, Y0), q(x+sl+.012*U, Y0), q(x+.012*U, Y1), q(x, Y1)], np.int32)], f((62, 50, 104)), cv2.LINE_AA, 4); x += sp
+        cv2.rectangle(F, q(0, Y0-.008*U), q(s.W, Y0), f((104, 84, 168)), -1, cv2.LINE_AA, 4); cv2.rectangle(F, q(0, Y1), q(s.W, Y1+.045*U), f((78, 60, 136)), -1, cv2.LINE_AA, 4); cv2.rectangle(F, q(0, Y1+.045*U), q(s.W, Y1+.052*U), f((22, 16, 42)), -1, cv2.LINE_AA, 4)
     def text(s, t, px, kind):
         k = (t, px, kind)
         if k not in s.tx:
@@ -226,6 +233,10 @@ class Stage:
             v = int(255*a*(.55+.45*math.sin(TAU*T*q/9.6+p)))
             if SKY == 'fireflies':
                 w = max(0, math.sin(TAU*T*q/14+p))**2; X, Y = (x+40*s.k*math.sin(T*.21*q+p)) % s.W, (y-T*7*q*s.k) % s.H; cv2.circle(F, (int(X*8), int(Y*8)), int(r*14), (int(190*w), int(230*w), int(70*w)), -1, cv2.LINE_AA, 3); continue
+            if SKY == 'lanterns':     # a few big soft warm lights, drifting slowly
+                j = int(p*1000) % 7
+                if j < 2: R = int((60+70*a)*s.k); X, Y = (x+30*s.k*math.sin(T*.13+p)) % s.W, (y-T*5*s.k) % (s.H+2*R)-R; col = ((255, 120, 60), (255, 90, 120))[j]; g = (s.gl[..., None]*np.array(col)*.16*(.7+.3*math.sin(T*.4+p))).astype(np.uint8); g = np.dstack([g, np.zeros(g.shape[:2], np.uint8)]); k = 2*R/160; s.blit(F, g, np.array([[k, 0, X-R], [0, k, Y-R]], float), 160, 160)
+                continue
             if SKY == 'none': continue
             cv2.circle(F, (x*8, y*8), int(r*8), (v, v, min(255, int(v*1.15))), -1, cv2.LINE_AA, 3)
         if gl and gl[3] > .01:
@@ -239,6 +250,8 @@ class Stage:
                         an = TAU*i/12+int(o[3]//2)*.26; r = (.30+.62*ss(t/1.0)); q = .85*(1-ss((t-.35)/.65))*s.k; im = s.star5([(255, 214, 60), (110, 200, 255), (255, 130, 170)][i % 3])
                         cx, cy = s.W/2+(o[1]+r*1.35*math.cos(an))*s.U, s.H/2-(o[2]+r*.9*math.sin(an))*s.U; co, si = math.cos(an+t)*q, math.sin(an+t)*q
                         if q > .01: s.blit(F, im, np.array([[co, -si, cx-48*co+48*si], [si, co, cy-48*si-48*co]]), 96, 96)
+        for o in ov:
+            if o[0] == 'belt': s.belt(F, *o[1:])
         for i in sorted(ins, key=lambda i: i['z']):
             if i['a'] <= .01: continue
             f = 0 if i['m'].startswith(STILL) else int(i['p']*144+1e-6) % 144; im, ox, oy, h = s.sprite(i['c'], i['m'], f); k = i['u']*.40*s.U/(2.0/3.7*h)
