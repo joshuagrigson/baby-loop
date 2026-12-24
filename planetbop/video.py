@@ -208,6 +208,19 @@ class Stage:
         cv2.rectangle(F, q(0, Y0), q(s.W, Y1), f((38, 30, 66)), -1, cv2.LINE_AA, 4); sp = .30*U; x = (off*U) % sp-sp; sl = .10*U
         while x < s.W+sp: cv2.fillPoly(F, [np.array([q(x+sl, Y0), q(x+sl+.012*U, Y0), q(x+.012*U, Y1), q(x, Y1)], np.int32)], f((62, 50, 104)), cv2.LINE_AA, 4); x += sp
         cv2.rectangle(F, q(0, Y0-.008*U), q(s.W, Y0), f((104, 84, 168)), -1, cv2.LINE_AA, 4); cv2.rectangle(F, q(0, Y1), q(s.W, Y1+.045*U), f((78, 60, 136)), -1, cv2.LINE_AA, 4); cv2.rectangle(F, q(0, Y1+.045*U), q(s.W, Y1+.052*U), f((22, 16, 42)), -1, cv2.LINE_AA, 4)
+    def stroke(s, F, col, pts, p, w, a=1., fill=0.):
+        """waxy crayon line: the first p of pts (n,2 screen heights from the middle), w thick; fill = how much of the inside is scribbled in"""
+        if a < .01 or p <= 0 or len(pts) < 2: return
+        if not hasattr(s, 'grain'): g = np.random.default_rng(3).random((s.H, s.W)).astype(np.float32); g = cv2.GaussianBlur(g, (0, 0), 1.1*s.k+.2); g = (g-g.mean())/g.std(); s.grain = np.clip(218+46*g, 70, 255).astype(np.uint8); yy, xx = np.mgrid[0:s.H, 0:s.W].astype(np.float32); s.hatch = np.clip(200+75*np.sin((xx*.8+yy*.6+9*s.k*np.sin(yy/(60*s.k)))/(6.2*s.k)), 60, 255).astype(np.uint8); s.diag = (xx*.8+yy*.6)
+        P = np.stack([s.W/2+pts[:, 0]*s.U, s.H/2-pts[:, 1]*s.U], 1); m = p*(len(P)-1); k = int(m); Q = P[:k+1]
+        if k < len(P)-1: Q = np.vstack([Q, P[k]+(P[k+1]-P[k])*(m-k)])
+        pad = w*s.U+3; lo = np.maximum(0, np.floor(P.min(0)-pad)).astype(int); hi = np.minimum((s.W, s.H), np.ceil(P.max(0)+pad)).astype(int)
+        if (hi <= lo).any(): return
+        M = np.zeros((hi[1]-lo[1], hi[0]-lo[0]), np.uint8); cv2.polylines(M, [np.round((Q-lo)*16).astype(np.int32)], False, 255, max(2, int(w*s.U)), cv2.LINE_AA, 4); sl = (slice(lo[1], hi[1]), slice(lo[0], hi[0])); M = cv2.multiply(M, s.grain[sl], scale=1/255)
+        if fill > .01:
+            I = np.zeros_like(M); cv2.fillPoly(I, [np.round((P-lo)*16).astype(np.int32)], 255, cv2.LINE_AA, 4); D = s.diag[sl]; d0, d1 = float(D.min()), float(D.max()); wipe = np.clip((d0+(d1-d0+40*s.k)*fill-D)/(20*s.k), 0, 1); I = cv2.multiply(I, cv2.multiply(s.hatch[sl], s.grain[sl], scale=1/255), scale=.92/255); I = (I*wipe).astype(np.uint8); M = cv2.max(M, I)
+        if a < .995: M = cv2.convertScaleAbs(M, alpha=a)
+        M3 = cv2.cvtColor(M, cv2.COLOR_GRAY2RGB); R = F[sl]; R[:] = cv2.add(cv2.multiply(R, 255-M3, scale=1/255), cv2.multiply(M3, np.array(col, np.float64).reshape(1, 3).tolist()[0]+[0], scale=1/255) if False else (M3.astype(np.uint16)*np.array(col, np.uint16)//255).astype(np.uint8))
     def text(s, t, px, kind):
         k = (t, px, kind)
         if k not in s.tx:
@@ -240,6 +253,12 @@ class Stage:
             if SKY == 'sprinkles':   # slow drift of dim candy sprinkles
                 X, Y = (x+18*s.k*math.sin(T*.2*q+p)) % s.W, (y+T*9*q*s.k) % s.H; an = p+T*.25*(-1)**q; dx, dy = 6*s.k*math.cos(an), 6*s.k*math.sin(an); w = a*.55; col = ((255, 90, 110), (255, 200, 50), (80, 200, 110), (90, 160, 255), (255, 140, 60))[int(p*1000) % 5]
                 cv2.line(F, (int((X-dx)*8), int((Y-dy)*8)), (int((X+dx)*8), int((Y+dy)*8)), tuple(int(c_*w) for c_ in col), max(2, int(4*s.k)), cv2.LINE_AA, 3); continue
+            if SKY == 'doodles':     # faint little pencil marks drifting about
+                X, Y = (x+16*s.k*math.sin(T*.17*q+p)) % s.W, (y-T*6*q*s.k) % s.H; j = int(p*1000); col = tuple(int(c_*a*.34) for c_ in ((255, 90, 110), (255, 210, 60), (90, 210, 120), (90, 150, 255), (190, 120, 255))[j % 5]); R = (5+j % 5)*s.k; th = max(1, int(2*s.k)); q8 = lambda u_, w_: (int(u_*8), int(w_*8))
+                if j % 3 == 0: cv2.circle(F, q8(X, Y), int(R*8), col, th, cv2.LINE_AA, 3)
+                elif j % 3 == 1: cv2.line(F, q8(X-R, Y), q8(X+R, Y), col, th, cv2.LINE_AA, 3); cv2.line(F, q8(X, Y-R), q8(X, Y+R), col, th, cv2.LINE_AA, 3)
+                else: cv2.polylines(F, [np.array([q8(X+(i-6)*R*.35, Y+R*.5*math.sin(i*1.05)) for i in range(13)], np.int32)], False, col, th, cv2.LINE_AA, 3)
+                continue
             if SKY == 'none': continue
             cv2.circle(F, (x*8, y*8), int(r*8), (v, v, min(255, int(v*1.15))), -1, cv2.LINE_AA, 3)
         if gl and gl[3] > .01:
@@ -255,6 +274,7 @@ class Stage:
                         if q > .01: s.blit(F, im, np.array([[co, -si, cx-48*co+48*si], [si, co, cy-48*si-48*co]]), 96, 96)
         for o in ov:
             if o[0] == 'belt': s.belt(F, *o[1:])
+            if o[0] == 'stroke': s.stroke(F, *o[1:])
         for i in sorted(ins, key=lambda i: i['z']):
             if i['a'] <= .01: continue
             f = 0 if i['m'].startswith(STILL) else int(i['p']*144+1e-6) % 144; im, ox, oy, h = s.sprite(i['c'], i['m'], f); k = i['u']*.40*s.U/(2.0/3.7*h)
