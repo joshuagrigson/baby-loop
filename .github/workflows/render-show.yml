@@ -1,0 +1,45 @@
+name: render show
+# Reads planetbop/show.json {show, frames, scenes, name}; composites each scene at 1080p60 on its own runner; pushes the mp4s to renders/<name>.
+on:
+  push:
+    branches: [claude/background-forever]
+    paths: ['planetbop/show.json']
+permissions: { contents: write }
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs: { m: '${{ steps.x.outputs.m }}', show: '${{ steps.x.outputs.show }}', frames: '${{ steps.x.outputs.frames }}', name: '${{ steps.x.outputs.name }}' }
+    steps:
+      - uses: actions/checkout@v4
+      - id: x
+        run: |
+          python3 - >> $GITHUB_OUTPUT <<'P'
+          import json
+          c=json.load(open('planetbop/show.json')); print('m='+json.dumps(list(range(c['scenes'])))); [print(k+'='+c[k]) for k in ('show','frames','name')]
+          P
+  scene:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy: { fail-fast: false, matrix: { s: '${{ fromJSON(needs.plan.outputs.m) }}' } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: { ref: '${{ needs.plan.outputs.frames }}', path: fr }
+      - run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          pip install -q numpy pillow opencv-python-headless
+          python planetbop/${{ needs.plan.outputs.show }}.py --frames fr/frames --out v --only ${{ matrix.s }}
+      - uses: actions/upload-artifact@v4
+        with: { name: 's-${{ matrix.s }}', path: v }
+  collect:
+    needs: [plan, scene]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: /tmp/f, pattern: s-*, merge-multiple: true }
+      - run: |
+          git config user.name babyloop-render; git config user.email render@users.noreply.github.com
+          B=renders/${{ needs.plan.outputs.name }}; git checkout --orphan $B; git rm -rfq .; mkdir scenes; cp /tmp/f/*.mp4 scenes/; ls -la scenes
+          git add scenes; git commit -qm "$B"; git push -f origin $B

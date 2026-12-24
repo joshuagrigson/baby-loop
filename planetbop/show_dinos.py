@@ -24,18 +24,18 @@ def hatch_at(c, x, g, u, t, b, m='stomp', z=None):
     d = D(c, x, g, u*(.80+.20*out), m if t > 2.6 else 'clap', 0, b, z=z, lift=(-.16+.30*up)*(1-out), pool=t > 2.6); L.append(d)
     if t < 2.4: q = t/2.4; L.append(E(c, x+.42*u*q, g+u*(.95*q-1.55*q*q)*1.0, u, 'eggtop', rot=2.6*q, a=1-ss((t-1.7)/.7), z=z+.03, pool=False))
     return L
-def label(c, b, t0, t1, y=.385, sz=None): n = NAME[c]; return [('text', n, 0, y, sz or (.115 if len(n) < 13 else .095), back((b-t0)/1.2)*(1-ss((b-t1)/1)))] if t0 < b < t1+1 else []
+def label(c, b, t0, t1, y=.41, sz=None): n = NAME[c]; return [('text', n, 0, y, sz or (.115 if len(n) < 13 else .095), back((b-t0)/1.2)*(1-ss((b-t1)/1)))] if t0 < b < t1+1 else []
 # ---------------------------------------------------------------- scenes
 def title(b, d):
     o = ss((b-(d-2))/2); e = back((b-1)/2); s = [E(c, k*.36, -.40-(1-back((b-.6-i*.4)/1.4))*.9-o*.9, .62, rot=wob(b-i*.5)) for i, (c, k) in enumerate(zip(('rex', 'trike', 'stego', 'para'), (-1.5, -.5, .5, 1.5)))]
     return s, [('title', 'Dino Stomp', 0, .24, .235, e*(1-o))] if b > 1 else [], None
-def solo(c, seq=('stomp', 'roar', 'clap', 'spin', 'stomp', 'roar'), u=1.42):
+def solo(c, seq=('stomp', 'roar', 'clap', 'spin', 'stomp', 'roar'), u=1.34):
     """egg wobbles two bars, hatches, name appears, big dance"""
     def f(b, d):
         o = ss((b-(d-2))/2); t = b-8; g = -.44-(1-back(b/2))*1.1-o*1.2; m = 'clap' if t < 4 else mix(b-12, seq); L = hatch_at(c, 0, g, u, t, b, m)
         return L, label(c, b, 13, 24) if u < 1.5 else [], (c, 0, g+.42, .26*(1-o)*ss(b/2))
     return f
-def walkin(c, side=-1, u=1.42, seq=('stomp', 'spin', 'roar', 'clap', 'stomp', 'roar', 'clap', 'spin')):
+def walkin(c, side=-1, u=1.34, seq=('stomp', 'spin', 'roar', 'clap', 'stomp', 'roar', 'clap', 'spin')):
     def f(b, d):
         e = ss(b/4); o = ss((b-(d-3))/3); x = side*(1-e)*1.35-side*o*1.35; g = -.44+.018*abs(math.sin(math.pi*b))*(1-e+o)
         return [D(c, x, g, u, 'stomp' if b < 4 or b > d-4 else mix(b-4, seq), 0, b)], label(c, b, 5, 16), (c, x, g+.42, .26)
@@ -89,7 +89,7 @@ def bigsmall(big, small):
     """copycat: big one does it, little one copies a bar later"""
     def f(b, d):
         S = ('roar', 'clap', 'spin', 'stomp'); k = int(b//4); e = back(b/2); o = ss((b-(d-2.4))/2.4); m1 = S[(k//2) % 4] if k % 2 == 0 else 'stomp'; m2 = S[(k//2) % 4] if k % 2 else 'stomp'; ov = []
-        if 2 < b < 15: ov = [('text', 'BIG', -.36, .43, .12, back((b-2)/1)*(1-ss((b-14)/1))), ('text', 'little', .52, .02, .075, back((b-5)/1)*(1-ss((b-14)/1)))] if b > 5 else [('text', 'BIG', -.36, .43, .12, back((b-2)/1))]
+        if 2 < b < 15: ov = [('text', 'BIG', -.70, .34, .12, back((b-2)/1)*(1-ss((b-14)/1))), ('text', 'little', .52, .02, .075, back((b-5)/1)*(1-ss((b-14)/1)))] if b > 5 else [('text', 'BIG', -.70, .34, .12, back((b-2)/1))]
         return [D(big, -.36-(1-e)*1.4-o*1.5, -.44, 1.48, m1, 0, b), D(small, .52+(1-back((b-3)/2))*1.0+o*1.2, -.40, .60, m2, 0, b)], ov, None
     return f
 def all6(seq=('stomp', 'clap', 'roar', 'spin')):
@@ -101,7 +101,7 @@ def all6(seq=('stomp', 'clap', 'roar', 'spin')):
 def ring(cs):
     def f(b, d):
         L = []; e = ss(b/3); o = ss((b-(d-2.6))/2.6); m = mix(b, ('stomp', 'stomp', 'clap', 'spin'))
-        for i, c in enumerate(cs): an = TAU*(i/len(cs)+b/40); y = math.sin(an); L.append(D(c, .70*math.cos(an)*e+o*(1.2 if math.cos(an) > 0 else -1.2), -.22+.17*y, .80-.20*y, m, 0, b, z=1-y, a=e))
+        for i, c in enumerate(cs): an = TAU*(i/len(cs)+b/40); y = math.sin(an); L.append(D(c, .70*math.cos(an)*e+o*(1.2 if math.cos(an) > 0 else -1.2), -.20+.23*y, .78-.22*y, m, 0, b, z=1-y, a=e))
         return L, [], None
     return f
 def sleepy(c, u=1.36):
@@ -122,7 +122,7 @@ SHOW = [
  (count(['rex', 'trike', 'stego', 'anky', 'para', 'bronto']), 14, 'stomp', F+['tom', 'fx:crack@0.2,2.2,4.2,6.2,8.2,10.2', 'fx:pop@0.2.12,2.2.12,4.2.12,6.2.12,8.2.12,10.2.12', 'fx:roar@12.1.7,13.1.7']),
  (all6(), 8, 'stomp', F+['tom', 'stab', 'hook8', R(2, 6)]),
  (dark, 1, 'jungle', ['pad']),
- (walkin('bronto', u=1.36), 9, 'jungle', ['pad', 'arp', 'kick', 'bass', 'bongo', 'fill', R(3, 6)]),
+ (walkin('bronto', u=1.30), 9, 'jungle', ['pad', 'arp', 'kick', 'bass', 'bongo', 'fill', R(3, 6)]),
  (bigsmall('bronto', 'rex'), 9, 'jungle', ['kick', 'clap', 'bass', 'keys', 'bongo', 'shk', 'hook', R(0, 1)]),
  (herd(['trike', 'stego', 'para', 'rex', 'anky', 'bronto']), 8, 'jungle', ['pad', 'arp', 'bass', 'kick', 'hook', 'bongo']),
  (solo('para', seq=('clap', 'stomp', 'spin', 'roar', 'clap', 'stomp')), 9, 'jungle', ['kick', 'bass', 'keys', 'bongo', 'shk', 'fill', HX, R(6)]+H1),
