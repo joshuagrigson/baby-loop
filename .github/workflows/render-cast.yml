@@ -1,0 +1,53 @@
+name: render cast
+# Reads blender/cast.json {script, name, chars, moves, stills}; renders transparent 60 fps loops; pushes them to renders/<name>.
+on:
+  push:
+    branches: [claude/background-forever]
+    paths: ['blender/cast.json']
+permissions: { contents: write }
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs: { m: '${{ steps.x.outputs.m }}', script: '${{ steps.x.outputs.script }}', name: '${{ steps.x.outputs.name }}' }
+    steps:
+      - uses: actions/checkout@v4
+      - id: x
+        run: |
+          python3 - >> $GITHUB_OUTPUT <<'P'
+          import json
+          c=json.load(open('blender/cast.json')); m=[{'c':k,'v':v,'p':p,'t':f'{k}-{v}-{p[0]}'} for k in c['chars'] for v in c['moves'] for p in ('0/2','1/2')]+[{'c':k,'v':' '.join(c['stills']),'p':'still','t':k+'-stills'} for k in c['chars'] if c['stills']]
+          print('m='+json.dumps({'include':m})); print('script='+c['script']); print('name='+c['name'])
+          P
+  frames:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy: { fail-fast: false, matrix: '${{ fromJSON(needs.plan.outputs.m) }}' }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.13' }
+      - run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libxkbcommon0 libsm6 libice6
+          pip install -q bpy==5.3.1 pillow
+      - run: |
+          for v in ${{ matrix.v }}; do python blender/${{ needs.plan.outputs.script }} --char ${{ matrix.c }} --move $v $([ "${{ matrix.p }}" = still ] || echo --part ${{ matrix.p }}) --size 720 --spp 20 --out png 2>&1 | grep -E 'DONE|rror' | tail -3; done
+          python - <<'P'
+          import glob,os
+          from PIL import Image
+          os.makedirs('webp',exist_ok=True); fs=glob.glob('png/*.png'); want=len('${{ matrix.v }}'.split()) if '${{ matrix.p }}'=='still' else 72; assert len(fs)==want,(len(fs),want)
+          for f in fs: Image.open(f).save('webp/'+os.path.basename(f)[:-3]+'webp',quality=92,method=4)
+          P
+      - uses: actions/upload-artifact@v4
+        with: { name: 'f-${{ matrix.t }}', path: webp }
+  collect:
+    needs: [plan, frames]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: /tmp/f, pattern: f-*, merge-multiple: true }
+      - run: |
+          git config user.name babyloop-render; git config user.email render@users.noreply.github.com
+          B=renders/${{ needs.plan.outputs.name }}; git checkout --orphan $B; git rm -rfq .; mkdir frames; cp /tmp/f/*.webp frames/; ls frames | wc -l
+          git add frames; git commit -qm "$B"; git push -f origin $B
