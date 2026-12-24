@@ -29,7 +29,7 @@ def openbox(c, x, g, u, t, b, m='sway', z=None):
 def label(c, b, t0, t1, y=.41): return [('text', NAME[c], 0, y, .115, back((b-t0)/1.2)*(1-ss((b-t1)/1)))] if t0 < b < t1+1 else []
 # ---------------------------------------------------------------- scenes
 def title(b, d):
-    e = back((b-1)/2); o = ss((b-(d-2))/2); L = [S(c, (i-2)*.36, -.42-(1-back((b-.6-i*.35)/1.4))*.9-o*.9, .66, 'boogie' if b > 8 else 'sway', 0, b, z=1+.01*i) for i, c in enumerate(('apple', 'hotdog', 'burger', 'taco', 'corndog'))]
+    e = back((b-1)/2); o = ss((b-(d-2))/2); L = [S(c, (i-2)*.34, -.42-(1-back((b-.6-i*.35)/1.4))*.9-o*.9, .66, 'boogie' if b > 8 else 'sway', 0, b, z=1+.01*i) for i, c in enumerate(('apple', 'hotdog', 'burger', 'taco', 'corndog'))]
     return L, [('title', 'Yummy Boogie', 0, .24, .215, e*(1-o))] if b > 1 else [], None
 def solo(c, seq=('sway', 'boogie', 'clap', 'spin', 'boogie', 'sway'), u=1.30):
     def f(b, d):
@@ -62,7 +62,7 @@ def peek(order):
     return f
 def count(cs):
     """eight lunchboxes, one opens for every number"""
-    P = [(-.30+.355*(i % 4), .05 if i < 4 else -.44) for i in range(8)]
+    P = [(-.345+.35*(i % 4), .05 if i < 4 else -.44) for i in range(8)]
     def f(b, d):
         n = len(cs); st = (d-12)/n; o = ss((b-(d-2.4))/2.4); L = []; k = max(0, min(n, int((b-2)//st)+1)) if b >= 2 else 0
         for i, c in enumerate(cs): x, g = P[i]; en = back((b-i*.2)/1.4); L += openbox(c, x, g-(1-en)*1.2-o*1.4, .60, b-2-i*st, b, 'clap' if b < d-8 else 'boogie', z=1-g)
