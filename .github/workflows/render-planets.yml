@@ -1,0 +1,48 @@
+name: render planets
+# Renders the 3D planet cast into transparent 60 fps dance loops and pushes them to the renders/planets-v1 branch.
+on:
+  push:
+    branches: [claude/background-forever]
+    paths: ['blender/RENDER']
+permissions: { contents: write }
+jobs:
+  frames:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        char: [sun, earth, saturn, jupiter, mars, neptune]
+        move: [sway, spin, clap, float]
+        part: ['0/2', '1/2']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.13' }
+      - run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libxkbcommon0 libsm6 libice6
+          pip install -q bpy==5.3.1 pillow
+      - run: |
+          python blender/planets.py --char ${{ matrix.char }} --move ${{ matrix.move }} --part ${{ matrix.part }} --size 720 --spp 20 --out png 2>&1 | grep -E 'DONE|rror' | tail -5
+          python - <<'P'
+          import glob,os
+          from PIL import Image
+          os.makedirs('webp',exist_ok=True)
+          fs=glob.glob('png/*.png'); assert len(fs)==72,len(fs)
+          for f in fs: Image.open(f).save('webp/'+os.path.basename(f)[:-3]+'webp',quality=92,method=4,exact=False)
+          P
+          echo "n=$(echo ${{ matrix.char }}-${{ matrix.move }}-${{ matrix.part }} | tr / _)" >> $GITHUB_ENV
+      - uses: actions/upload-artifact@v4
+        with: { name: 'f-${{ env.n }}', path: webp }
+  collect:
+    needs: frames
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: /tmp/f, pattern: f-*, merge-multiple: true }
+      - run: |
+          git config user.name babyloop-render; git config user.email render@users.noreply.github.com
+          git checkout --orphan renders/planets-v1; git rm -rfq . ; mkdir frames; cp /tmp/f/*.webp frames/; ls frames | wc -l
+          git add frames; git commit -qm "planet cast: transparent 60 fps loops"; git push -f origin renders/planets-v1
