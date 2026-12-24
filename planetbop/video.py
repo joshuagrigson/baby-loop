@@ -237,6 +237,9 @@ class Stage:
                 j = int(p*1000) % 7
                 if j < 2: R = int((60+70*a)*s.k); X, Y = (x+30*s.k*math.sin(T*.13+p)) % s.W, (y-T*5*s.k) % (s.H+2*R)-R; col = ((255, 120, 60), (255, 90, 120))[j]; g = (s.gl[..., None]*np.array(col)*.16*(.7+.3*math.sin(T*.4+p))).astype(np.uint8); g = np.dstack([g, np.zeros(g.shape[:2], np.uint8)]); k = 2*R/160; s.blit(F, g, np.array([[k, 0, X-R], [0, k, Y-R]], float), 160, 160)
                 continue
+            if SKY == 'sprinkles':   # slow drift of dim candy sprinkles
+                X, Y = (x+18*s.k*math.sin(T*.2*q+p)) % s.W, (y+T*9*q*s.k) % s.H; an = p+T*.25*(-1)**q; dx, dy = 6*s.k*math.cos(an), 6*s.k*math.sin(an); w = a*.55; col = ((255, 90, 110), (255, 200, 50), (80, 200, 110), (90, 160, 255), (255, 140, 60))[int(p*1000) % 5]
+                cv2.line(F, (int((X-dx)*8), int((Y-dy)*8)), (int((X+dx)*8), int((Y+dy)*8)), tuple(int(c_*w) for c_ in col), max(2, int(4*s.k)), cv2.LINE_AA, 3); continue
             if SKY == 'none': continue
             cv2.circle(F, (x*8, y*8), int(r*8), (v, v, min(255, int(v*1.15))), -1, cv2.LINE_AA, 3)
         if gl and gl[3] > .01:
@@ -255,6 +258,8 @@ class Stage:
         for i in sorted(ins, key=lambda i: i['z']):
             if i['a'] <= .01: continue
             f = 0 if i['m'].startswith(STILL) else int(i['p']*144+1e-6) % 144; im, ox, oy, h = s.sprite(i['c'], i['m'], f); k = i['u']*.40*s.U/(2.0/3.7*h)
+            if i.get('sil', 0) > .01:      # mystery shadow: flat blue shape that fades into the real thing
+                al = im[..., 3:4].astype(np.float32); im = np.dstack([(im[..., :3]*(1-i['sil'])+al*np.array([.17, .20, .42])*i['sil']).astype(np.uint8), im[..., 3]])
             if i.get('pool'): s.pool(F, i, k)
             if i.get('rot'):
                 co, si = math.cos(i['rot'])*k, math.sin(i['rot'])*k; pv = i.get('pivot', 0)*h/3.7; X = s.W/2+i['x']*s.U; Y = s.H/2-i['y']*s.U+pv*k
