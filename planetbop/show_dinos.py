@@ -118,7 +118,7 @@ SHOW = [
  (roars('rex', 'trike', 'stego'), 8, 'stomp', F+['tom', R(0, 1, 2, 4, 5, 6)]),
  (peek(['bronto', 'para', 'anky', 'trike', 'stego', 'rex', 'bronto', 'para']), 8, 'stomp', ['tom', 'bass', 'bongo', 'hook', 'shk', 'fx:pop@0.0.4,1.0.4,2.0.4,3.0.4,4.0.4,5.0.4,6.0.4,7.0.4']),
  (march(['rex', 'para', 'trike', 'anky', 'stego']), 8, 'stomp', F+['tom', 'stab']),
- (solo('trike'), 9, 'stomp', ['tom', 'bass', 'keys', 'hat', 'kick', 'clap', 'arp', 'fill', HX, R(4, 8)]+H1),
+ (solo('trike', u=1.22), 9, 'stomp', ['tom', 'bass', 'keys', 'hat', 'kick', 'clap', 'arp', 'fill', HX, R(4, 8)]+H1),
  (count(['rex', 'trike', 'stego', 'anky', 'para', 'bronto']), 14, 'stomp', F+['tom', 'fx:crack@0.2,2.2,4.2,6.2,8.2,10.2', 'fx:pop@0.2.12,2.2.12,4.2.12,6.2.12,8.2.12,10.2.12', 'fx:roar@12.1.7,13.1.7']),
  (all6(), 8, 'stomp', F+['tom', 'stab', 'hook8', R(2, 6)]),
  (dark, 1, 'jungle', ['pad']),

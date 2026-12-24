@@ -20,7 +20,7 @@ def cnt(b, d):
     for i in range(k): e = back(t/1) if i == k-1 else 1; L += X(CNT[i], .12+(1-e)*1.2+o*1.3, Y[i]+.02, .82, 'clap', b)
     return L, [('num', str(k), -.31, .62, .32, back(t/.8)*(1-o))], None
 def fin(b, d):
-    g = [(-.24, .20), (.24, .20), (-.24, -.26), (.24, -.26), (-.24, -.72), (.24, -.72)]; L = []
+    g = [(-.24, .15), (.24, .15), (-.24, -.30), (.24, -.30), (-.24, -.75), (.24, -.75)]; L = []
     for i, (c, (x, y)) in enumerate(zip(SIX, g)): L += X(c, x+(1 if x > 0 else -1)*(1-back((b-i*.3)/1.5)), y, .74, 'clap' if b < 8 else LAST if b < 12 else 'spin', b)
     return L, [('title', TITLE, 0, .70, .165, back((b-1)/1.2))] if b > 1 else [], None
 SQ = [(one, 3), (cnt, 3), (fin, 4)]; full = v.FULL; bs = 4*v.SPB
