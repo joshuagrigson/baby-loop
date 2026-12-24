@@ -1,1 +1,1 @@
-{"script":"sushi.py","name":"sushi-v1","chars":["salmon","shrimp","egg","maki","roe","temaki"],"moves":["sway","spin","clap","roll","float"],"stills":["plate"]}
+{"script":"food.py","name":"food-v1","chars":["taco","burger","chip","apple","hotdog","corndog","steak","potato"],"moves":["sway","spin","clap","boogie","float"],"stills":["boxfull","boxbot","boxtop"]}
