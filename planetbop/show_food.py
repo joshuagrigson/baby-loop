@@ -5,7 +5,7 @@ from video import ss, back, TAU
 v.SPB = .6; v.SKY = 'sprinkles'; v.STILL = ('box',)
 v.GLOW = dict(taco=(255, 190, 50), burger=(255, 140, 50), chip=(255, 215, 60), apple=(255, 60, 60), hotdog=(255, 95, 60), corndog=(240, 150, 50), steak=(230, 80, 60), potato=(215, 145, 80))
 NAME = dict(taco='Taco', burger='Burger', chip='Chip', apple='Apple', hotdog='Hot Dog', corndog='Corn Dog', steak='Steak', potato='Potato')
-A8 = list(NAME); mix = lambda b, seq: seq[int(b//4) % len(seq)]; FT = .29
+A8 = list(NAME); mix = lambda b, seq: seq[int(b//4) % len(seq)]; FT = .29; BX = 'box'; BFT = .285; POOL = True
 def S(c, x, g, u, m='sway', ph=0., b=0., a=1., z=None, blur=0, lift=0., pool=True, rot=0., sway=1., sil=0.):
     """food standing at floor height g"""
     p = ((b/8 if m == 'float' else b/4)+ph) % 1; dx = dy = 0
@@ -14,8 +14,8 @@ def S(c, x, g, u, m='sway', ph=0., b=0., a=1., z=None, blur=0, lift=0., pool=Tru
     if m == 'spin': dy = .11*math.sin(math.pi*ss((p-.16)/.5))
     if m == 'boogie': dx = .05*math.sin(2*TAU*p)*(1 if p < .5 else 0)*sway; dy = .10*abs(math.sin(2*TAU*p)) if p >= .5 else 0
     dy += lift; k = max(.35, 1-2.0*max(0, dy))
-    return dict(c=c, m=m, p=p, x=x+dx*u, y=g+(FT+dy)*u, u=u, blur=blur, a=a, z=(1-g) if z is None else z, rot=rot, pivot=1.40, pool=(x+dx*u, g+.012*u, .34*u*k) if pool and not blur else None, sil=sil)
-def B(c, x, g, u, kind='boxfull', rot=0., dy=0., a=1., z=None, pool=True): return dict(c=c, m=kind, p=0, x=x, y=g+.285*u+dy, u=u, blur=0, a=a, z=(1-g) if z is None else z, rot=rot, pivot=1.42 if kind != 'boxtop' else 0, pool=(x, g+.012*u, .34*u) if pool else None)
+    return dict(c=c, m=m, p=p, x=x+dx*u, y=g+(FT+dy)*u, u=u, blur=blur, a=a, z=(1-g) if z is None else z, rot=rot, pivot=1.40, pool=(x+dx*u, g+.012*u, .34*u*k) if pool and POOL and not blur else None, sil=sil)
+def B(c, x, g, u, kind='boxfull', rot=0., dy=0., a=1., z=None, pool=True): return dict(c=c, m=kind.replace('box', BX), p=0, x=x, y=g+BFT*u+dy, u=u, blur=0, a=a, z=(1-g) if z is None else z, rot=rot, pivot=1.42 if kind != 'boxtop' else 0, pool=(x, g+.012*u, .34*u) if pool and POOL else None)
 def shake(t): t = t % 2; return .075*math.sin(TAU*3*t/1.2)*math.exp(-1.5*t) if t < 1.2 else 0
 def openbox(c, x, g, u, t, b, m='sway', z=None):
     """t beats after the latch pops: lid flies, food springs up, hops out while the box sinks"""

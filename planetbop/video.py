@@ -208,6 +208,20 @@ class Stage:
         cv2.rectangle(F, q(0, Y0), q(s.W, Y1), f((38, 30, 66)), -1, cv2.LINE_AA, 4); sp = .30*U; x = (off*U) % sp-sp; sl = .10*U
         while x < s.W+sp: cv2.fillPoly(F, [np.array([q(x+sl, Y0), q(x+sl+.012*U, Y0), q(x+.012*U, Y1), q(x, Y1)], np.int32)], f((62, 50, 104)), cv2.LINE_AA, 4); x += sp
         cv2.rectangle(F, q(0, Y0-.008*U), q(s.W, Y0), f((104, 84, 168)), -1, cv2.LINE_AA, 4); cv2.rectangle(F, q(0, Y1), q(s.W, Y1+.045*U), f((78, 60, 136)), -1, cv2.LINE_AA, 4); cv2.rectangle(F, q(0, Y1+.045*U), q(s.W, Y1+.052*U), f((22, 16, 42)), -1, cv2.LINE_AA, 4)
+    def spots(s, F, t, a):
+        """mirror-ball light: big soft coloured spots gliding along slow curves"""
+        for i in range(9):
+            col = ((255, 80, 160), (70, 160, 255), (120, 255, 190), (255, 190, 70), (170, 100, 255))[i % 5]; x = .95*math.sin(t*.11*(1+.13*(i % 3))+i*2.4); y = .42*math.sin(t*.083*(1+.17*(i % 4))+i*1.7); R = (.15+.05*(i % 3))*s.U; g = (s.gl[..., None]**.6*np.array(col)*.20*a).astype(np.uint8); g = np.dstack([g, np.zeros(g.shape[:2], np.uint8)]); k = 2*R/160; s.blit(F, g, np.array([[k, 0, s.W/2+x*s.U-R], [0, k*.72, s.H/2-y*s.U-R*.72]], float), 160, 160)
+    def bubble(s, F, x, y, r, a=1., wob=0.):
+        if a < .02 or r <= 0: return
+        if 'bub' not in s.tx:
+            n = 400; yy, xx = np.mgrid[0:n, 0:n].astype(np.float32); d = np.hypot(xx-n/2, yy-n/2)/(n/2-3); inn = np.clip((1-d)*(n/2-3)/1.5, 0, 1); rim = np.clip((d-.62)/.38, 0, 1)**3.2*inn; an = np.arctan2(yy-n/2, xx-n/2); c_ = np.stack([150+90*np.sin(an*2+.5), 200+40*np.sin(an+2), np.full_like(an, 255)], -1); A = rim*.85+.05*inn; hl = np.exp(-(((xx-n*.31)/(n*.075))**2+((yy-n*.25)/(n*.05))**2)); hl2 = np.exp(-(((xx-n*.68)/(n*.03))**2+((yy-n*.76)/(n*.024))**2)); rgb = c_*A[..., None]+255*np.maximum(hl, hl2*.7)[..., None]; al = np.clip(A*.45+np.maximum(hl, hl2*.7), 0, 1)*255
+            s.tx['bub'] = np.dstack([np.clip(rgb, 0, 255), al]).astype(np.uint8)
+        kx = 2*r*s.U/400*(1+.035*math.sin(wob)); ky = 2*r*s.U/400*(1-.035*math.sin(wob)); s.blit(F, s.tx['bub'], np.array([[kx, 0, s.W/2+x*s.U-200*kx], [0, ky, s.H/2-y*s.U-200*ky]], float), 400, 400, a)
+    def popring(s, F, x, y, r, t):
+        """a bubble bursting: a dozen droplets fly out and fade, t 0..1"""
+        if not 0 <= t < 1: return
+        for i in range(14): an = TAU*i/14+.2; q = r*(1+.55*ss(t))*(1+.08*(i % 3)); v = 1-t; cv2.circle(F, (int((s.W/2+(x+q*math.cos(an))*s.U)*8), int((s.H/2-(y+q*math.sin(an)-.10*t*t)*s.U)*8)), max(8, int((.018+.010*(i % 2))*s.U*v*8)), (int(150*v), int(215*v), int(255*v)), -1, cv2.LINE_AA, 3)
     def stroke(s, F, col, pts, p, w, a=1., fill=0.):
         """waxy crayon line: the first p of pts (n,2 screen heights from the middle), w thick; fill = how much of the inside is scribbled in"""
         if a < .01 or p <= 0 or len(pts) < 2: return
@@ -253,6 +267,8 @@ class Stage:
             if SKY == 'sprinkles':   # slow drift of dim candy sprinkles
                 X, Y = (x+18*s.k*math.sin(T*.2*q+p)) % s.W, (y+T*9*q*s.k) % s.H; an = p+T*.25*(-1)**q; dx, dy = 6*s.k*math.cos(an), 6*s.k*math.sin(an); w = a*.55; col = ((255, 90, 110), (255, 200, 50), (80, 200, 110), (90, 160, 255), (255, 140, 60))[int(p*1000) % 5]
                 cv2.line(F, (int((X-dx)*8), int((Y-dy)*8)), (int((X+dx)*8), int((Y+dy)*8)), tuple(int(c_*w) for c_ in col), max(2, int(4*s.k)), cv2.LINE_AA, 3); continue
+            if SKY == 'bubbles':     # little bubbles wobbling up
+                R = (3+7*a)*s.k; X, Y = (x+14*s.k*math.sin(T*(.5+.2*q)+p)) % s.W, (y-T*(14+10*q)*s.k) % (s.H+4*R)-2*R; g = .30+.3*a; cv2.circle(F, (int(X*8), int(Y*8)), int(R*8), (int(90*g), int(170*g), int(255*g)), max(1, int(1.6*s.k)), cv2.LINE_AA, 3); cv2.circle(F, (int((X-R*.35)*8), int((Y-R*.35)*8)), int(R*1.6), (int(200*g), int(230*g), int(255*g)), -1, cv2.LINE_AA, 3); continue
             if SKY == 'doodles':     # faint little pencil marks drifting about
                 X, Y = (x+16*s.k*math.sin(T*.17*q+p)) % s.W, (y-T*6*q*s.k) % s.H; j = int(p*1000); col = tuple(int(c_*a*.34) for c_ in ((255, 90, 110), (255, 210, 60), (90, 210, 120), (90, 150, 255), (190, 120, 255))[j % 5]); R = (5+j % 5)*s.k; th = max(1, int(2*s.k)); q8 = lambda u_, w_: (int(u_*8), int(w_*8))
                 if j % 3 == 0: cv2.circle(F, q8(X, Y), int(R*8), col, th, cv2.LINE_AA, 3)
@@ -275,6 +291,7 @@ class Stage:
         for o in ov:
             if o[0] == 'belt': s.belt(F, *o[1:])
             if o[0] == 'stroke': s.stroke(F, *o[1:])
+            if o[0] == 'spots': s.spots(F, *o[1:])
         for i in sorted(ins, key=lambda i: i['z']):
             if i['a'] <= .01: continue
             f = 0 if i['m'].startswith(STILL) else int(i['p']*144+1e-6) % 144; im, ox, oy, h = s.sprite(i['c'], i['m'], f); k = i['u']*.40*s.U/(2.0/3.7*h)
@@ -285,6 +302,9 @@ class Stage:
                 co, si = math.cos(i['rot'])*k, math.sin(i['rot'])*k; pv = i.get('pivot', 0)*h/3.7; X = s.W/2+i['x']*s.U; Y = s.H/2-i['y']*s.U+pv*k
                 s.blit(F, im, np.array([[co, -si, X+co*ox-si*(oy-pv)], [si, co, Y+si*ox+co*(oy-pv)]], float), im.shape[1], im.shape[0], i['a'], i['blur']); continue
             s.blit(F, im, np.array([[k, 0, s.W/2+i['x']*s.U+ox*k], [0, k, s.H/2-i['y']*s.U+oy*k]], float), im.shape[1], im.shape[0], i['a'], i['blur'])
+        for o in ov:
+            if o[0] == 'bubble': s.bubble(F, *o[1:])
+            if o[0] == 'pop': s.popring(F, *o[1:])
         for o in ov:
             if o[0] in ('text', 'num', 'title') and o[5] > .02:
                 im = s.text(o[1], int(o[4]*s.U), o[0]); k = min(1.15, o[5]); hh, ww = im.shape[:2]; s.blit(F, im, np.array([[k, 0, s.W/2+o[2]*s.U-ww*k/2], [0, k, s.H/2-o[3]*s.U-hh*k/2]], float), ww, hh, min(1, o[5]*1.5))
