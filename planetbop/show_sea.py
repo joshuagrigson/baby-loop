@@ -26,7 +26,7 @@ def bubbles(cs):
         if k >= len(cs): return [], [], None
         c = cs[k]; t = b-16*k; o = ss((t-14)/2); up = ss(t/4.5); x = .22*math.sin(t*.55)*(1-ss((t-4)/2)); y = -.95+.95*up+.02*math.sin(t*1.3); r = .40; ov = []
         if t < 8: u = .92; L = [S(c, x, y-FT*u, u, 'float' if t < 4 else 'sway', 0, b, z=1)]; ov.append(('bubble', x, y, r*(1+.03*math.sin(math.pi*t)*(t > 4)), 1, t*3))
-        else: z = back((t-8)/1.1); u = .92+.40*z; L = [S(c, 0, -.02-o*1.3-FT*u, u, 'clap' if t < 12 else 'boogie', 0, b, z=1)]; ov += [('pop', 0, 0, r, (t-8)/1.4), ('text', NAME[c], 0, .41, .115, back((t-8.6)/1)*(1-o))]
+        else: z = back((t-8)/1.1); u = .92+(.40 if c != 'whale' else .20)*z; L = [S(c, 0, -.02-(.07 if c == 'whale' else .02)*z-o*1.3-FT*u, u, 'clap' if t < 12 else 'boogie', 0, b, z=1)]; ov += [('pop', 0, 0, r, (t-8)/1.4), ('text', NAME[c], 0, .41, .115, back((t-8.6)/1)*(1-o))]
         return L, ov, (c, 0, 0, .08+.20*ss((t-8)/1)*(1-o))
     return f
 def count(cs):
