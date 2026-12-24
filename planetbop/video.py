@@ -4,7 +4,7 @@ import numpy as np, cv2, argparse, os, math, subprocess, sys, functools
 from PIL import Image, ImageDraw, ImageFont
 sys.path.insert(0, os.path.dirname(__file__))
 cv2.setNumThreads(1)
-W0, H0 = 1920, 1080; SPB = .6; TAU = math.tau
+W0, H0 = 1920, 1080; SPB = .6; STILL = ('egg',); SKY = 'stars'; TAU = math.tau
 CH = ['sun', 'earth', 'saturn', 'jupiter', 'mars', 'neptune']
 GLOW = dict(sun=(255, 170, 30), earth=(40, 130, 255), saturn=(255, 150, 90), jupiter=(255, 110, 70), mars=(255, 60, 50), neptune=(130, 80, 255))
 FONT = None
@@ -197,6 +197,10 @@ class Stage:
             q = 4; sm = cv2.resize(o, (max(1, o.shape[1]//q), max(1, o.shape[0]//q)), interpolation=cv2.INTER_AREA); sm = cv2.GaussianBlur(sm, (0, 0), blur*1.4*s.k+.3); o = cv2.resize(sm, (o.shape[1], o.shape[0]))
         if alpha < .995: o = cv2.convertScaleAbs(o, alpha=max(0, alpha))
         R = F[Y0:Y1, X0:X1]; inv = cv2.cvtColor(255-o[..., 3], cv2.COLOR_GRAY2RGB); R[:] = cv2.add(cv2.multiply(R, inv, scale=1/255), o[..., :3])
+    def pool(s, F, i, k):
+        """soft light on the floor under the feet, tinted like the character"""
+        px, py, w = i['pool']; g = (s.gl[..., None]*np.array(GLOW[i['c']])*.42*i['a']).astype(np.uint8); g = np.dstack([g, np.zeros(g.shape[:2], np.uint8)]); a = 2*w*s.U/160
+        s.blit(F, g, np.array([[a, 0, s.W/2+px*s.U-80*a], [0, a*.24, s.H/2-py*s.U-80*a*.24]], float), 160, 160)
     def text(s, t, px, kind):
         k = (t, px, kind)
         if k not in s.tx:
@@ -219,7 +223,11 @@ class Stage:
     def frame(s, scene, b, d, T):
         F = np.zeros((s.H, s.W, 3), np.uint8); ins, ov, gl = scene(b, d)
         for x, y, r, p, q, a in s.stars:
-            v = int(255*a*(.55+.45*math.sin(TAU*T*q/9.6+p))); cv2.circle(F, (x*8, y*8), int(r*8), (v, v, min(255, int(v*1.15))), -1, cv2.LINE_AA, 3)
+            v = int(255*a*(.55+.45*math.sin(TAU*T*q/9.6+p)))
+            if SKY == 'fireflies':
+                w = max(0, math.sin(TAU*T*q/14+p))**2; X, Y = (x+40*s.k*math.sin(T*.21*q+p)) % s.W, (y-T*7*q*s.k) % s.H; cv2.circle(F, (int(X*8), int(Y*8)), int(r*14), (int(190*w), int(230*w), int(70*w)), -1, cv2.LINE_AA, 3); continue
+            if SKY == 'none': continue
+            cv2.circle(F, (x*8, y*8), int(r*8), (v, v, min(255, int(v*1.15))), -1, cv2.LINE_AA, 3)
         if gl and gl[3] > .01:
             c, x, y, a = gl; R = int(.95*s.U); g = (s.gl[..., None]*np.array(GLOW[c])*a).astype(np.uint8); g = np.dstack([g, np.zeros(g.shape[:2], np.uint8)]); k = 2*R/160
             s.blit(F, g, np.array([[k, 0, s.W/2+x*s.U-R], [0, k, s.H/2-y*s.U-R]], float), 160, 160)
@@ -233,7 +241,11 @@ class Stage:
                         if q > .01: s.blit(F, im, np.array([[co, -si, cx-48*co+48*si], [si, co, cy-48*si-48*co]]), 96, 96)
         for i in sorted(ins, key=lambda i: i['z']):
             if i['a'] <= .01: continue
-            f = int(i['p']*144+1e-6) % 144; im, ox, oy, h = s.sprite(i['c'], i['m'], f); k = i['u']*.40*s.U/(2.0/3.7*h)
+            f = 0 if i['m'].startswith(STILL) else int(i['p']*144+1e-6) % 144; im, ox, oy, h = s.sprite(i['c'], i['m'], f); k = i['u']*.40*s.U/(2.0/3.7*h)
+            if i.get('pool'): s.pool(F, i, k)
+            if i.get('rot'):
+                co, si = math.cos(i['rot'])*k, math.sin(i['rot'])*k; pv = i.get('pivot', 0)*h/3.7; X = s.W/2+i['x']*s.U; Y = s.H/2-i['y']*s.U+pv*k
+                s.blit(F, im, np.array([[co, -si, X+co*ox-si*(oy-pv)], [si, co, Y+si*ox+co*(oy-pv)]], float), im.shape[1], im.shape[0], i['a'], i['blur']); continue
             s.blit(F, im, np.array([[k, 0, s.W/2+i['x']*s.U+ox*k], [0, k, s.H/2-i['y']*s.U+oy*k]], float), im.shape[1], im.shape[0], i['a'], i['blur'])
         for o in ov:
             if o[0] in ('text', 'num', 'title') and o[5] > .02:

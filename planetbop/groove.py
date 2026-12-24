@@ -29,6 +29,14 @@ def whistle(m, d): t = T(d); v = 1+.004*np.sin(2*np.pi*5.5*t)*np.minimum(1, t/.2
 def brass(m, d): t = T(d); f = hz(m); x = sum(np.sin(2*np.pi*f*k*t+k)/k*np.minimum(1, t/(.012+.005*k)) for k in range(1, 8)); return x*env(t.size, .012, .25, .55, .05)*.16
 def pad(m, d):
     t = T(d); f = hz(m); x = sum(np.sin(2*np.pi*f*dt*t+p)+.35*np.sin(4*np.pi*f*dt*t+p) for dt, p in ((.997, 0), (1.003, 2), (1, 4))); return x*np.minimum(1, t/.6)*np.minimum(1, (d-t)/.6)*.055
+def tom(): t = T(.42); return (np.sin(2*np.pi*(62*t+1.6*(1-np.exp(-t*22))))*np.exp(-t*8)+filt(rng.normal(size=t.size), 700)*np.exp(-t*40)*.25)*.9
+def roar():        # friendly growl: buzzy voice sliding up then down through two vowels
+    t = T(1.05); f = 105+75*np.sin(np.pi*np.minimum(1, t/1.0))**.8+5*np.sin(2*np.pi*23*t); ph = np.cumsum(f)/SR; x = sum(np.sin(2*np.pi*ph*k)/k for k in range(1, 24)); x = filt(x, [260, 900], 'band', 1)+.35*filt(x, [900, 2100], 'band', 1); return x*np.minimum(1, t/.07)*np.minimum(1, (1.05-t)/.45)*(1+.25*np.sin(2*np.pi*23*t))*.5
+def crack(): t = T(.16); return filt(rng.normal(size=t.size), [1400, 5000], 'band')*sum(np.where(t >= o, np.exp(-(t-o)*130), 0) for o in (0, .028, .05, .085))*.6
+def pop(): t = T(.16); ph = 2*np.pi*np.cumsum(320+900*np.minimum(1, t/.07))/SR; return np.sin(ph)*np.exp(-t*24)*np.minimum(1, t/.004)*.7
+def knock(): t = T(.09); return (np.sin(2*np.pi*760*t)+.5*np.sin(2*np.pi*1240*t))*np.exp(-t*55)*.5
+def twinkle(): x = np.zeros(int(.9*SR)); [x.__setitem__(slice(int(i*.07*SR), int(i*.07*SR)+int(.5*SR)), x[int(i*.07*SR):int(i*.07*SR)+int(.5*SR)]+kalimba(m, .5)*.5) for i, m in enumerate((84, 88, 91, 96))]; return x
+FX = dict(roar=roar, crack=crack, pop=pop, knock=knock, twinkle=twinkle); FXG = dict(roar=.55, crack=.40, pop=.45, knock=.35, twinkle=.35)
 # --- songs: chords (root, quality), bassline pattern in 16ths, hooks as (step16, scale midi, length16)
 Q = {'maj7': (0, 4, 7, 11), 'm7': (0, 3, 7, 10), '7': (0, 4, 7, 10), 'add9': (0, 4, 7, 14), '6': (0, 4, 7, 9)}
 SONGS = {
@@ -40,6 +48,15 @@ SONGS = {
      hook=[(2, 74, 2), (4, 79, 2), (6, 83, 2), (8, 81, 2), (10, 79, 4), (18, 76, 2), (20, 79, 2), (22, 83, 2), (24, 81, 2), (26, 79, 4), (34, 76, 2), (36, 79, 2), (38, 84, 2), (40, 83, 2), (42, 79, 4), (50, 78, 2), (52, 81, 2), (54, 84, 2), (56, 81, 6)], lead='whistle'),
  'sleepy':dict(bpm=100, swing=.0, ch=[('F', 'maj7'), ('C', 'add9'), ('D', 'm7'), ('Bb', 'maj7')], bass=[(0, 0, 14)],
      hook=[(0, 81, 6), (8, 79, 6), (16, 76, 10), (32, 77, 6), (40, 76, 6), (48, 74, 10)], lead='kalimba'),
+ # Dino Stomp
+ 'stomp': dict(bpm=96, swing=.14, ch=[('D', 'm7'), ('D', 'm7'), ('G', '7'), ('A', 'm7')], bass=[(0, 0, 2), (3, 0, 1), (4, 12, 1), (6, 10, 2), (8, 0, 2), (11, 7, 1), (12, 10, 1), (14, 12, 2)],
+     hook=[(0, 74, 2), (2, 77, 2), (4, 74, 3), (8, 69, 2), (10, 72, 2), (12, 74, 4), (16, 74, 2), (18, 77, 2), (20, 79, 3), (24, 77, 2), (26, 74, 5), (32, 79, 2), (34, 77, 2), (36, 74, 3), (40, 71, 2), (42, 74, 2), (44, 77, 4), (48, 76, 2), (50, 74, 2), (52, 72, 3), (56, 69, 6)], lead='marimba'),
+ 'jungle':dict(bpm=96, swing=.0, ch=[('Bb', 'maj7'), ('G', 'm7'), ('Eb', 'maj7'), ('F', '7')], bass=[(0, 0, 3), (4, 7, 2), (7, 12, 1), (8, 0, 3), (12, 7, 2), (15, 10, 1)],
+     hook=[(0, 77, 2), (3, 82, 2), (6, 81, 2), (8, 77, 6), (16, 74, 2), (19, 79, 2), (22, 77, 2), (24, 74, 6), (32, 75, 2), (35, 79, 2), (38, 82, 2), (40, 79, 6), (48, 81, 2), (51, 79, 2), (54, 77, 2), (56, 75, 2), (58, 72, 5)], lead='kalimba'),
+ 'march': dict(bpm=96, swing=.0, ch=[('C', 'add9'), ('A', 'm7'), ('F', '6'), ('G', '7')], bass=[(0, 0, 2), (4, 7, 2), (8, 0, 2), (12, 7, 2)],
+     hook=[(0, 79, 3), (3, 79, 1), (4, 76, 2), (6, 79, 2), (8, 84, 6), (16, 81, 3), (19, 81, 1), (20, 79, 2), (22, 76, 2), (24, 72, 6), (32, 77, 3), (35, 77, 1), (36, 81, 2), (38, 84, 2), (40, 81, 6), (48, 79, 2), (50, 77, 2), (52, 74, 2), (54, 71, 2), (56, 74, 6)], lead='whistle'),
+ 'dream': dict(bpm=96, swing=.0, ch=[('Eb', 'maj7'), ('Bb', 'add9'), ('C', 'm7'), ('Ab', 'maj7')], bass=[(0, 0, 14)],
+     hook=[(0, 79, 6), (8, 82, 6), (16, 77, 12), (32, 75, 6), (40, 79, 6), (48, 72, 6), (56, 75, 7)], lead='kalimba'),
 }
 V = dict(marimba=lambda m, d: marimba(m), kalimba=lambda m, d: kalimba(m), whistle=whistle, brass=brass)
 CACHE = {}
@@ -49,7 +66,7 @@ def c(fn, *a):
     return CACHE[k]
 
 def render(plan):
-    beats = sum(b*4 for _, b, _ in plan); n = int(beats*.6*SR)+SR*4
+    n = int(sum(b*240/SONGS[s]['bpm'] for s, b, _ in plan)*SR)+SR*4
     dry = np.zeros((2, n)); wet = np.zeros((2, n)); duck = np.ones(n)
     def put(x, t, g=1., pan=0., send=.0, bus=None):
         i = int((t+rng.normal()*.0022)*SR) if t > .01 else int(t*SR); i = max(0, i); x = x[:n-i]; l, r = np.cos((pan+1)*np.pi/4)*g, np.sin((pan+1)*np.pi/4)*g
@@ -57,6 +74,7 @@ def render(plan):
         if send: wet[0, i:i+x.size] += x*l*send; wet[1, i:i+x.size] += x*r*send
     t0 = 0.
     for style, bars, lay in plan:
+        fx = [q for q in lay if q.startswith('fx:')]; lay = [q for q in lay if not q.startswith('fx:')]
         S = SONGS[style]; spb = 60/S['bpm']; s16 = spb/4; L = set(lay); chn = S['ch']
         def at(bar, st): return t0+bar*4*spb+st*s16+(S['swing']*s16 if st % 2 else 0)
         for b in range(bars):
@@ -99,6 +117,15 @@ def render(plan):
                             ld = V[S['lead']]; x = ld(m, round(ln*s16, 3)); vel = .9+.2*rng.random()
                             put(x, at(b, st % 16), .60*vel, -.05, .30)
                             if nm == 'hook8': put(kalimba(m+12), at(b, st % 16), .22, .35, .4)
+        for q in fx:           # one-shot sounds: 'fx:pop@bar.beat,bar.beat'
+            nm, wh = q[3:].split('@')
+            for w in wh.split(','): b_, bt = w.split('.', 1); put(FX[nm](), t0+(int(b_)*4+float(bt))*spb, FXG.get(nm, .5), .0, .25)
+        if 'tom' in L:
+            for b in range(bars):
+                for st in (0, 8): put(c(tom), at(b, st), .75, 0, .12)
+        if 'bongo' in L:
+            for b in range(bars):
+                for st, m in ((0, 69), (2, 64), (3, 69), (6, 69), (7, 64), (8, 69), (10, 64), (11, 64), (13, 69), (14, 64)): put(c(conga, m), at(b, st), .24, .4, .15)
         t0 += bars*4*spb
     # room: decaying noise, darkened
     k = int(1.5*SR); ir = rng.normal(size=(2, k))*np.exp(-np.arange(k)/SR*4.2); ir = np.stack([filt(filt(x, 5200), 250, 'high') for x in ir]); ir /= np.sqrt((ir**2).sum(1, keepdims=True))
