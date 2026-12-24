@@ -73,8 +73,8 @@ def count(cs):
     def f(b, d):
         n = len(cs); st = (d-8)/n; o = ss((b-(d-2.4))/2.4); L = []; k = max(0, min(n, int((b-2)//st)+1)) if b >= 2 else 0; gp = .284
         for i, c in enumerate(cs):
-            x = (i-(n-1)/2)*gp+(1-back((b-i*.15)/1.8))*-2.2+o*2.4; g = -.30; t = b-2-i*st; L.append(P(c, x, g, .485, z=1))
-            if t > -1.35: L.append(S(c, x, g, .52, 'clap' if b < d-4 else 'spin', 0, b, z=1.01+.001*i, lift=drop(t)*2.0, pool=False))
+            x = (i-(n-1)/2)*gp+(1-back((b-i*.15)/1.8))*-2.2+o*2.4; g = -.30; t = b-2-i*st; L.append(P(c, x, g, .495, z=1))
+            if t > -1.35: L.append(S(c, x, g, .59, 'clap' if b < d-4 else 'spin', 0, b, z=1.01+.001*i, lift=drop(t)*2.0, pool=False))
         t = b-2-(k-1)*st if k else 0
         return L, [bar(b, d, -.32, .17)]+([('num', str(k), 0, .27, .42, back(t/.8)*(1-o))] if k else []), None
     return f
@@ -94,7 +94,7 @@ def carousel(cs, sgn=1):
     """round table: plates circle, front ones big"""
     def f(b, d):
         L = []; e = ss(b/3); o = ss((b-(d-2.6))/2.6); m = mix(b, ('sway', 'clap', 'sway', 'spin'))
-        for i, c in enumerate(cs): an = TAU*(i/len(cs)+sgn*b/40); y = math.sin(an); L += on(c, .66*math.cos(an)*e+o*(1.3 if math.cos(an) > 0 else -1.3), -.14+.20*y, .80-.20*y, m, 0, b, z=1-y, a=e)
+        for i, c in enumerate(cs): an = TAU*(i/len(cs)+sgn*b/40); y = math.sin(an); L += on(c, .66*math.cos(an)*e+o*(1.3 if math.cos(an) > 0 else -1.3), -.14+.25*y, .78-.22*y, m, 0, b, z=1-y, a=e)
         return L, [], None
     return f
 def rain(cs):
